@@ -615,11 +615,6 @@ tbody tr:hover {
     <div class="field">
       <label>Scan Material Barcode</label>
 
-      <div class="scan-row">
-        <input id="materialNumber" placeholder="Tap Scan to read the barcode" readonly>
-        <button class="btn btn-secondary" onclick="startScanner()">📷 Scan</button>
-      </div>
-
       <p class="hint">Open this page on your phone using HTTPS, allow camera access, then scan a CODE128 barcode.</p>
     </div>
 
@@ -627,6 +622,10 @@ tbody tr:hover {
       <p style="font-size:12px;font-weight:bold;">Camera Barcode Scanner</p>
       <div id="reader"></div>
       <button class="btn btn-danger" onclick="stopScanner()">Close Scanner</button>
+    </div>
+
+    <div class="field">
+      <button class="btn btn-secondary" onclick="startScanner()">📷 Scan </button>
     </div>
 
     <div class="field">
@@ -756,6 +755,7 @@ function showPage(pageId, button) {
   button.classList.add('active');
   if (pageId === 'dashboard') loadRecords();
   if (pageId === 'history') loadRecords();
+  if (pageId === 'issuing') startScanner(); else stopScanner();
 }
 
 function updateClock() {
@@ -764,10 +764,6 @@ function updateClock() {
 }
 setInterval(updateClock, 1000); updateClock();
 
-const materialInput = document.getElementById('materialNumber');
-materialInput.addEventListener('keydown', function(event){
-  if(event.key==='Enter'){ event.preventDefault(); const code=this.value.trim(); if(code) fillMaterial(code); }
-});
 function fillMaterial(code){
   code=String(code).trim(); if(!code) return;
   let material = code, description = '', storage = '';
@@ -777,7 +773,6 @@ function fillMaterial(code){
     description = parts[1].trim();
     storage = parts.slice(2).join('|').trim();
   }
-  document.getElementById('materialNumber').value=code;
   document.getElementById('materialDisplay').value=material;
   document.getElementById('materialDescriptionDisplay').value=description;
   document.getElementById('storageLocationDisplay').value=storage;
@@ -896,8 +891,9 @@ async function saveIssuing(){
   }finally{if(button){button.disabled=false;button.textContent='Save Issuing Record';}}
 }
 function clearIssuing(){
-  ['materialNumber','materialDisplay','materialDescriptionDisplay','storageLocationDisplay','reservationNumber','issuedBy'].forEach(id=>document.getElementById(id).value='');
+  ['materialDisplay','materialDescriptionDisplay','storageLocationDisplay','reservationNumber','issuedBy'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('duplicateAlert').classList.add('hidden');
+  startScanner();
 }
 function updateDashboard(){
   const issued=cachedRecords.filter(r=>r.status==='Issued');
