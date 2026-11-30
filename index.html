@@ -625,7 +625,7 @@ tbody tr:hover {
     </div>
 
     <div class="field">
-      <button class="btn btn-secondary" onclick="startScanner()">📷 Scan </button>
+      <button class="btn btn-secondary" onclick="startScanner()">📷 Scan Again</button>
     </div>
 
     <div class="field">
@@ -639,8 +639,18 @@ tbody tr:hover {
     </div>
 
     <div class="field">
-      <label>Storage Location</label>
-      <input id="storageLocationDisplay" placeholder="Automatically filled after scanning" readonly>
+      <label>Class</label>
+      <input id="classDisplay" placeholder="Automatically filled after scanning" readonly>
+    </div>
+
+    <div class="field">
+      <label>Type</label>
+      <input id="typeDisplay" placeholder="Automatically filled after scanning" readonly>
+    </div>
+
+    <div class="field">
+      <label>PO Number</label>
+      <input id="poDisplay" placeholder="Automatically filled after scanning" readonly>
     </div>
 
     <div class="field">
@@ -764,18 +774,58 @@ function updateClock() {
 }
 setInterval(updateClock, 1000); updateClock();
 
+function parseLabel(text){
+  const defs=[
+    ['material',/\bMaterial\s*(?:Number|No\.?)?/i],
+    ['description',/\bDescription/i],
+    ['materialClass',/\bClass\b/i],
+    ['materialType',/\bType\b/i],
+    ['po',/\bPO\s*(?:No\.?|Number)?(?=\s*[:=]|\s*\n)/i]
+  ];
+  const found=[];
+  defs.forEach(([key,re])=>{
+    const m=re.exec(text);
+    if(m) found.push({key,start:m.index,end:m.index+m[0].length});
+  });
+  if(!found.length) return null;
+  found.sort((a,b)=>a.start-b.start);
+  const out={};
+  found.forEach((f,i)=>{
+    const next=found[i+1];
+    let value=text.slice(f.end,next?next.start:text.length);
+    value=value.replace(/^[\s:=]+/,'').replace(/[\s;|,]+$/,'').replace(/\s+/g,' ').trim();
+    out[f.key]=value;
+  });
+  return out;
+}
+
 function fillMaterial(code){
   code=String(code).trim(); if(!code) return;
-  let material = code, description = '', storage = '';
-  const parts = code.split('|');
-  if (parts.length >= 3) {
-    material = parts[0].trim();
-    description = parts[1].trim();
-    storage = parts.slice(2).join('|').trim();
+  let material = code, description = '', materialClass = '', materialType = '', po = '';
+
+  const label = parseLabel(code);
+  if (label) {
+    // QR contains labelled fields (Material Number, Description, Class, Type, PO No)
+    material = label.material || (code.match(/\b\d{6,12}\b/) || [''])[0];
+    description = label.description || '';
+    materialClass = label.materialClass || '';
+    materialType = label.materialType || '';
+    po = label.po || '';
+  } else {
+    // Old format: material|description
+    const parts = code.split('|');
+    if (parts.length >= 2) {
+      material = parts[0].trim();
+      description = parts[1].trim();
+    }
+    // Otherwise: QR contains only the Material Number
   }
+
   document.getElementById('materialDisplay').value=material;
   document.getElementById('materialDescriptionDisplay').value=description;
-  document.getElementById('storageLocationDisplay').value=storage;
+  document.getElementById('classDisplay').value=materialClass;
+  document.getElementById('typeDisplay').value=materialType;
+  document.getElementById('poDisplay').value=po;
   document.getElementById('duplicateAlert').classList.add('hidden');
 }
 
@@ -872,7 +922,9 @@ async function loadRecords(){
 async function saveIssuing(){
   const material=document.getElementById('materialDisplay').value.trim();
   const description=document.getElementById('materialDescriptionDisplay').value.trim();
-  const storage=document.getElementById('storageLocationDisplay').value.trim();
+  const materialClass=document.getElementById('classDisplay').value.trim();
+  const materialType=document.getElementById('typeDisplay').value.trim();
+  const poNumber=document.getElementById('poDisplay').value.trim();
   const reservation=document.getElementById('reservationNumber').value.trim();
   const issuedBy=document.getElementById('issuedBy').value.trim();
   const alertBox=document.getElementById('duplicateAlert'); alertBox.classList.add('hidden');
@@ -880,7 +932,7 @@ async function saveIssuing(){
   const button=document.querySelector("button[onclick='saveIssuing()']");
   if(button){button.disabled=true;button.textContent='Saving...';}
   try{
-    const result=await api('save',{material,description,storage,reservation,issuedBy});
+    const result=await api('save',{material,description,materialClass,materialType,poNumber,reservation,issuedBy});
     alert(result.message||'Issuing record saved successfully!');
     clearIssuing(); await loadRecords();
   }catch(error){
@@ -891,7 +943,7 @@ async function saveIssuing(){
   }finally{if(button){button.disabled=false;button.textContent='Save Issuing Record';}}
 }
 function clearIssuing(){
-  ['materialDisplay','materialDescriptionDisplay','storageLocationDisplay','reservationNumber','issuedBy'].forEach(id=>document.getElementById(id).value='');
+  ['materialDisplay','materialDescriptionDisplay','classDisplay','typeDisplay','poDisplay','reservationNumber','issuedBy'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('duplicateAlert').classList.add('hidden');
   startScanner();
 }
