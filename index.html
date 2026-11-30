@@ -584,7 +584,6 @@ tbody tr:hover {
             <th>Reservation Number</th>
             <th>Material Number</th>
             <th>Issued By</th>
-            <th>Received By</th>
             <th>Date & Time</th>
             <th>Status</th>
           </tr>
@@ -617,11 +616,11 @@ tbody tr:hover {
       <label>Scan Material Barcode</label>
 
       <div class="scan-row">
-        <input id="materialNumber" placeholder="Scan barcode or enter Material Number">
+        <input id="materialNumber" placeholder="Tap Scan to read the barcode" readonly>
         <button class="btn btn-secondary" onclick="startScanner()">📷 Scan</button>
       </div>
 
-      <p class="hint">Open this page on your phone using HTTPS, allow camera access, then scan a CODE128 barcode. You can also use a USB scanner on a laptop.</p>
+      <p class="hint">Open this page on your phone using HTTPS, allow camera access, then scan a CODE128 barcode.</p>
     </div>
 
     <div id="readerContainer" class="scanner-box hidden">
@@ -661,11 +660,6 @@ tbody tr:hover {
       <div class="field">
         <label>Issued By</label>
         <input id="issuedBy" placeholder="Enter warehouse staff name">
-      </div>
-
-      <div class="field">
-        <label>Received By</label>
-        <input id="receivedBy" placeholder="Enter receiver name">
       </div>
 
     </div>
@@ -714,7 +708,6 @@ tbody tr:hover {
             <th>Reservation Number</th>
             <th>Material Number</th>
             <th>Issued By</th>
-            <th>Received By</th>
             <th>Date</th>
             <th>Time</th>
             <th>Status</th>
@@ -866,7 +859,7 @@ async function stopScanner() {
 }
 
 function normalizeRecord(r){
-  return {id:String(r.id||''),material:String(r.material||''),reservation:String(r.reservation||''),issuedBy:String(r.issuedBy||''),receivedBy:String(r.receivedBy||''),date:String(r.date||''),time:String(r.time||''),timestamp:Number(r.timestamp||0),status:String(r.status||'Issued')};
+  return {id:String(r.id||''),material:String(r.material||''),reservation:String(r.reservation||''),issuedBy:String(r.issuedBy||''),date:String(r.date||''),time:String(r.time||''),timestamp:Number(r.timestamp||0),status:String(r.status||'Issued')};
 }
 async function loadRecords(){
   try{
@@ -887,13 +880,12 @@ async function saveIssuing(){
   const storage=document.getElementById('storageLocationDisplay').value.trim();
   const reservation=document.getElementById('reservationNumber').value.trim();
   const issuedBy=document.getElementById('issuedBy').value.trim();
-  const receivedBy=document.getElementById('receivedBy').value.trim();
   const alertBox=document.getElementById('duplicateAlert'); alertBox.classList.add('hidden');
-  if(!material||!reservation||!issuedBy||!receivedBy){alert('Please complete all required fields.');return;}
+  if(!material||!reservation||!issuedBy){alert('Please complete all required fields.');return;}
   const button=document.querySelector("button[onclick='saveIssuing()']");
   if(button){button.disabled=true;button.textContent='Saving...';}
   try{
-    const result=await api('save',{material,description,storage,reservation,issuedBy,receivedBy});
+    const result=await api('save',{material,description,storage,reservation,issuedBy});
     alert(result.message||'Issuing record saved successfully!');
     clearIssuing(); await loadRecords();
   }catch(error){
@@ -904,7 +896,7 @@ async function saveIssuing(){
   }finally{if(button){button.disabled=false;button.textContent='Save Issuing Record';}}
 }
 function clearIssuing(){
-  ['materialNumber','materialDisplay','materialDescriptionDisplay','storageLocationDisplay','reservationNumber','issuedBy','receivedBy'].forEach(id=>document.getElementById(id).value='');
+  ['materialNumber','materialDisplay','materialDescriptionDisplay','storageLocationDisplay','reservationNumber','issuedBy'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('duplicateAlert').classList.add('hidden');
 }
 function updateDashboard(){
@@ -914,18 +906,18 @@ function updateDashboard(){
   document.getElementById('totalReservation').textContent=new Set(issued.map(r=>r.reservation.toLowerCase())).size;
   document.getElementById('todayIssuing').textContent=issued.filter(r=>r.date===today).length;
   const recent=issued.slice(0,7), tbody=document.getElementById('recentTable');
-  tbody.innerHTML=recent.length?recent.map(r=>`<tr><td>${escapeHTML(r.reservation)}</td><td>${escapeHTML(r.material)}</td><td>${escapeHTML(r.issuedBy)}</td><td>${escapeHTML(r.receivedBy)}</td><td>${escapeHTML(r.date)} ${escapeHTML(r.time)}</td><td><span class="status status-issued">Issued</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">No issuing records available.</td></tr>';
+  tbody.innerHTML=recent.length?recent.map(r=>`<tr><td>${escapeHTML(r.reservation)}</td><td>${escapeHTML(r.material)}</td><td>${escapeHTML(r.issuedBy)}</td><td>${escapeHTML(r.date)} ${escapeHTML(r.time)}</td><td><span class="status status-issued">Issued</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No issuing records available.</td></tr>';
 }
 function renderHistory(){
   const search=(document.getElementById('searchHistory').value||'').toLowerCase().trim();
-  const filtered=cachedRecords.filter(r=>[r.reservation,r.material,r.issuedBy,r.receivedBy].join(' ').toLowerCase().includes(search));
+  const filtered=cachedRecords.filter(r=>[r.reservation,r.material,r.issuedBy].join(' ').toLowerCase().includes(search));
   const tbody=document.getElementById('historyTable');
-  tbody.innerHTML=filtered.length?filtered.map((r,index)=>`<tr><td>${index+1}</td><td>${escapeHTML(r.reservation)}</td><td>${escapeHTML(r.material)}</td><td>${escapeHTML(r.issuedBy)}</td><td>${escapeHTML(r.receivedBy)}</td><td>${escapeHTML(r.date)}</td><td>${escapeHTML(r.time)}</td><td><span class="status status-issued">Issued</span></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No matching issuing records found.</td></tr>';
+  tbody.innerHTML=filtered.length?filtered.map((r,index)=>`<tr><td>${index+1}</td><td>${escapeHTML(r.reservation)}</td><td>${escapeHTML(r.material)}</td><td>${escapeHTML(r.issuedBy)}</td><td>${escapeHTML(r.date)}</td><td>${escapeHTML(r.time)}</td><td><span class="status status-issued">Issued</span></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No matching issuing records found.</td></tr>';
 }
 function exportCSV(){
   if(!cachedRecords.length){alert('No records available to export.');return;}
-  const headers=['Reservation Number','Material Number','Issued By','Received By','Date','Time','Status'];
-  const rows=cachedRecords.map(r=>[r.reservation,r.material,r.issuedBy,r.receivedBy,r.date,r.time,r.status]);
+  const headers=['Reservation Number','Material Number','Issued By','Date','Time','Status'];
+  const rows=cachedRecords.map(r=>[r.reservation,r.material,r.issuedBy,r.date,r.time,r.status]);
   const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv=[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='SCM_Issuing_History.csv';link.click();URL.revokeObjectURL(url);
