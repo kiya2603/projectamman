@@ -287,7 +287,7 @@ input[readonly] {
   margin-top: 8px;
 }
 
-/* BARCODE */
+/* QR CODE */
 
 .barcode-preview {
   margin-top: 22px;
@@ -491,7 +491,7 @@ tbody tr:hover {
   }
 }
 
-/* PRINT BARCODE */
+/* PRINT QR CODE */
 
 @media print {
   body.printing * {
@@ -525,7 +525,7 @@ tbody tr:hover {
 
   <div class="brand">
     <h2>SCM WAREHOUSE</h2>
-    <p>Issuing & Barcode Tracking</p>
+    <p>Issuing & QR Code Tracking</p>
   </div>
 
   <div class="menu-title">MAIN MENU</div>
@@ -553,7 +553,7 @@ tbody tr:hover {
 
   <div class="page-heading">
     <h1>Dashboard</h1>
-    <p>Overview of warehouse issuing transactions and barcode activities.</p>
+    <p>Overview of warehouse issuing transactions and QR code activities.</p>
   </div>
 
   <div class="stats">
@@ -613,13 +613,13 @@ tbody tr:hover {
     <div class="panel-title">1. Material Identification</div>
 
     <div class="field">
-      <label>Scan Material Barcode</label>
+      <label>Scan Material QR Code</label>
 
-      <p class="hint">Open this page on your phone using HTTPS, allow camera access, then scan a CODE128 barcode.</p>
+      <p class="hint">Open this page on your phone using HTTPS, allow camera access, then scan a CODE128 QR code.</p>
     </div>
 
     <div id="readerContainer" class="scanner-box hidden">
-      <p style="font-size:12px;font-weight:bold;">Camera Barcode Scanner</p>
+      <p style="font-size:12px;font-weight:bold;">Camera QR Code Scanner</p>
       <div id="reader"></div>
       <button class="btn btn-danger" onclick="stopScanner()">Close Scanner</button>
     </div>
