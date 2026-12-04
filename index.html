@@ -796,9 +796,8 @@ async function startScanner() {
       {
         fps: 12,
         qrbox: (viewWidth, viewHeight) => {
-          const width = Math.min(300, Math.floor(viewWidth * 0.9));
-          const height = Math.min(150, Math.floor(viewHeight * 0.65));
-          return { width, height };
+          const size = Math.min(280, Math.floor(Math.min(viewWidth, viewHeight) * 0.8));
+          return { width: size, height: size };
         },
         aspectRatio: 1.777
       },
